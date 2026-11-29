@@ -4,9 +4,8 @@ Sri Devi Hotel is a single-restaurant ordering app. The storefront remains brows
 
 ## Local frontend
 
-1. Copy `.env.example` to `.env` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
-2. From this folder, run `npm install`, `npm run dev`, `npm run lint`, `npm test`, and `npm run build`.
-3. Configure Supabase Auth email/password sign-in and the site's allowed redirect URLs.
+1. From this folder, run `npm install`, `npm run dev`, `npm run lint`, `npm test`, and `npm run build`.
+2. Configure Supabase Auth email/password sign-in and the site's allowed redirect URLs.
 
 Never put a Supabase service-role key or payment secret in a `VITE_` variable. The browser only receives the Supabase anon key; gateway credentials are server-side Edge Function secrets.
 
@@ -48,9 +47,7 @@ Set gateway credentials as Supabase Edge Function secrets, not in this repositor
 
 The browser opens Razorpay Checkout but cannot set payment status. The authenticated verification function validates the checkout HMAC and independently fetches the payment from Razorpay; the webhook also verifies its raw-body HMAC and handles retries idempotently.
 
-### PhonePe
 
-Configure the official PhonePe merchant `PHONEPE_CLIENT_ID`, `PHONEPE_CLIENT_SECRET`, `PHONEPE_CLIENT_VERSION`, and `PHONEPE_REDIRECT_URL` as Edge Function secrets. `PHONEPE_ENV` defaults to sandbox; production requires explicit `PAYMENT_MODE=live` and `PHONEPE_ENV=production`. The app creates checkout sessions via PhonePe's OAuth and PG Checkout APIs and verifies the returned order by calling PhonePe's status API server-side. No PIN, card number, or UPI credential is collected or stored by this app.
 
 ### Payment states
 

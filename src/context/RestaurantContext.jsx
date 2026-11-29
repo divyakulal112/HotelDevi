@@ -11,6 +11,12 @@ import {
 import { RESTAURANT_INFO, INITIAL_MENU } from '../data/initialData';
 import { invokeFunction, supabase } from '../services/supabaseClient';
 import { parseRecoveryUrl, cleanRecoveryUrl } from '../utils/authRecovery';
+import {
+  calculateDeliveryCharge,
+  estimateDistanceForAddress,
+  calculateHaversineDistanceKm,
+  RESTAURANT_COORDINATES,
+} from '../services/deliveryDistance';
 import confetti from 'canvas-confetti';
 
 const toClientOrder = (order) => ({
@@ -73,14 +79,17 @@ export const RestaurantProvider = ({ children }) => {
   const [customerInfo, setCustomerInfo] = useState(() => {
     try {
       const saved = localStorage.getItem('sridevi_saved_customer_info');
-      return saved ? JSON.parse(saved) : {
-        name: '',
-        phone: '',
-        orderType: 'delivery', // 'delivery' | 'pickup'
-        deliveryAddress: '',
-        deliveryLandmark: '',
-        timeSlot: 'ASAP (~25 mins)',
-        note: '',
+      const parsed = saved ? JSON.parse(saved) : null;
+      return {
+        name: parsed?.name || '',
+        phone: parsed?.phone || '',
+        orderType: parsed?.orderType || 'delivery', // 'delivery' | 'pickup'
+        deliveryAddress: parsed?.deliveryAddress || '',
+        deliveryLandmark: parsed?.deliveryLandmark || '',
+        deliveryDistanceKm: typeof parsed?.deliveryDistanceKm === 'number' ? parsed.deliveryDistanceKm : 0.5,
+        customerCoordinates: parsed?.customerCoordinates || null,
+        timeSlot: parsed?.timeSlot || 'ASAP (~25 mins)',
+        note: parsed?.note || '',
       };
     } catch {
       return {
@@ -89,6 +98,8 @@ export const RestaurantProvider = ({ children }) => {
         orderType: 'delivery',
         deliveryAddress: '',
         deliveryLandmark: '',
+        deliveryDistanceKm: 0.5,
+        customerCoordinates: null,
         timeSlot: 'ASAP (~25 mins)',
         note: '',
       };
@@ -304,11 +315,13 @@ export const RestaurantProvider = ({ children }) => {
 
   // Pricing calculations
   const cartSubtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const isFreeDelivery = customerInfo.orderType === 'pickup' || cartSubtotal >= RESTAURANT_INFO.freeDeliveryThreshold;
-  const deliveryFee = customerInfo.orderType === 'pickup' ? 0 : (cartSubtotal > 0 ? (isFreeDelivery ? 0 : RESTAURANT_INFO.deliveryCharge) : 0);
-  const gstTax = Math.round(cartSubtotal * 0.05); // 5% GST
-  const packagingFee = cartSubtotal > 0 ? 15 : 0;
-  const cartGrandTotal = cartSubtotal > 0 ? (cartSubtotal + deliveryFee + gstTax + packagingFee) : 0;
+  const currentDistanceKm = customerInfo.orderType === 'pickup' ? 0 : (customerInfo.deliveryDistanceKm || 0.5);
+  const deliveryFeeCalc = calculateDeliveryCharge(currentDistanceKm);
+  const isDeliveryAllowed = customerInfo.orderType === 'pickup' || deliveryFeeCalc.allowed;
+  const deliveryFee = customerInfo.orderType === 'pickup' ? 0 : (cartSubtotal > 0 ? deliveryFeeCalc.charge : 0);
+  const gstTax = 0; // Removed separate line charge - food prices are tax-inclusive
+  const packagingFee = 0; // Removed separate packaging & container fee
+  const cartGrandTotal = cartSubtotal > 0 ? (cartSubtotal + deliveryFee) : 0;
 
   // Order Placement
   const handleCheckoutOrder = async (extraOrderInfo = {}) => {
@@ -329,9 +342,16 @@ export const RestaurantProvider = ({ children }) => {
       return null;
     }
 
-    if (mergedInfo.orderType === 'delivery' && !mergedInfo.deliveryAddress?.trim()) {
-      showToast('Please enter your delivery address', 'error');
-      return null;
+    if (mergedInfo.orderType === 'delivery') {
+      if (!mergedInfo.deliveryAddress?.trim()) {
+        showToast('Please enter your delivery address', 'error');
+        return null;
+      }
+      const distance = mergedInfo.deliveryDistanceKm || 0.5;
+      if (distance > 3.0) {
+        showToast('Delivery is only available within 3 km of Sri Devi Hotel. Please select Counter Pickup.', 'error');
+        return null;
+      }
     }
 
     if (!supabase || !authUser) {
@@ -350,6 +370,8 @@ export const RestaurantProvider = ({ children }) => {
           orderType: mergedInfo.orderType,
           deliveryAddress: mergedInfo.orderType === 'delivery' ? mergedInfo.deliveryAddress.trim() : '',
           deliveryLandmark: mergedInfo.deliveryLandmark?.trim() || '',
+          deliveryDistanceKm: mergedInfo.orderType === 'delivery' ? (mergedInfo.deliveryDistanceKm || 0.5) : 0,
+          customerCoordinates: mergedInfo.customerCoordinates || null,
           timeSlot: mergedInfo.timeSlot,
           note: mergedInfo.note?.trim() || '',
           items: cart.map(({ id, quantity }) => ({ id, quantity })),
@@ -400,8 +422,8 @@ export const RestaurantProvider = ({ children }) => {
             items: orderItems,
             subtotal: cartSubtotal,
             delivery_fee: deliveryFee,
-            taxes: gstTax,
-            packaging_fee: packagingFee,
+            taxes: 0,
+            packaging_fee: 0,
             total: cartGrandTotal,
             payment_method: paymentMethod,
             payment_status:
@@ -455,7 +477,7 @@ export const RestaurantProvider = ({ children }) => {
   // One-click Reorder past orders
   const reorderPastOrder = (pastOrder) => {
     if (!pastOrder || !pastOrder.items) return;
-    
+
     // Merge into cart
     setCart((prevCart) => {
       const newCart = [...prevCart];
@@ -746,6 +768,9 @@ export const RestaurantProvider = ({ children }) => {
         gstTax,
         packagingFee,
         cartGrandTotal,
+        deliveryDistanceKm: currentDistanceKm,
+        isDeliveryAllowed,
+        deliveryFeeCalc,
         customerInfo,
         setCustomerInfo,
         handleCheckoutOrder,

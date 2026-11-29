@@ -1,5 +1,5 @@
 import React from 'react';
-import { MapPin, Phone, Mail, Clock, ShieldCheck, Heart, ChefHat } from 'lucide-react';
+import { MapPin, Phone, Mail, Clock, ShieldCheck, Heart, ChefHat, MessageCircle, Navigation } from 'lucide-react';
 import { useRestaurant } from '../../context/RestaurantContext';
 
 export const Footer = ({ onOpenOwnerLogin }) => {
@@ -70,10 +70,10 @@ export const Footer = ({ onOpenOwnerLogin }) => {
             <div className="space-y-1.5 text-xs text-amber-100/80">
               <div className="flex justify-between border-b border-emerald-800/40 pb-1">
                 <span>Breakfast:</span>
-                <span className="text-white font-medium">6:30 AM – 11:30 AM</span>
+                <span className="text-white font-medium">8:30 AM – 11:30 AM</span>
               </div>
               <div className="flex justify-between border-b border-emerald-800/40 pb-1">
-                <span>Lunch Meals:</span>
+                <span>Thali Meals:</span>
                 <span className="text-white font-medium">12:00 PM – 3:30 PM</span>
               </div>
               <div className="flex justify-between border-b border-emerald-800/40 pb-1">
@@ -81,8 +81,8 @@ export const Footer = ({ onOpenOwnerLogin }) => {
                 <span className="text-white font-medium">3:30 PM – 7:00 PM</span>
               </div>
               <div className="flex justify-between pb-1">
-                <span>Dinner Delights:</span>
-                <span className="text-white font-medium">7:00 PM – 10:30 PM</span>
+                <span>Dinner:</span>
+                <span className="text-white font-medium">7:00 PM – 10:00 PM</span>
               </div>
             </div>
           </div>
@@ -93,30 +93,64 @@ export const Footer = ({ onOpenOwnerLogin }) => {
             <div className="space-y-2.5 text-xs text-amber-100/80">
               <div className="flex items-start gap-2">
                 <MapPin className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                <span>{restaurantInfo.address}</span>
+                <div className="space-y-1">
+                  <span className="block">{restaurantInfo.address}</span>
+                  <a
+                    href={restaurantInfo.mapsLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-amber-300 hover:text-white transition font-medium"
+                  >
+                    <Navigation className="w-3 h-3" /> Get Directions
+                  </a>
+                </div>
               </div>
               <div className="flex items-center gap-2">
                 <Phone className="w-4 h-4 text-amber-400 shrink-0" />
-                <a href={`tel:${restaurantInfo.phone}`} className="hover:text-white transition">
-                  {restaurantInfo.phone}
-                </a>
+                <div>
+                  <a href={`tel:${restaurantInfo.phone}`} className="hover:text-white transition block">
+                    📞 {restaurantInfo.phone}
+                  </a>
+                  <a
+                    href={restaurantInfo.whatsappLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-white transition text-green-400 flex items-center gap-1 mt-0.5"
+                  >
+                    <MessageCircle className="w-3 h-3" /> {restaurantInfo.whatsapp}
+                  </a>
+                </div>
               </div>
               <div className="flex items-center gap-2">
                 <Mail className="w-4 h-4 text-amber-400 shrink-0" />
-                <span>{restaurantInfo.email}</span>
+                <a
+                  href={`mailto:${restaurantInfo.email}`}
+                  className="hover:text-white transition"
+                >
+                  {restaurantInfo.email}
+                </a>
               </div>
+              {/* WhatsApp CTA */}
+              <a
+                href={restaurantInfo.whatsappLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 mt-1 px-3 py-1.5 bg-green-600 hover:bg-green-500 text-white rounded-lg text-xs font-semibold transition"
+              >
+                <MessageCircle className="w-3.5 h-3.5" /> Chat on WhatsApp
+              </a>
             </div>
           </div>
         </div>
 
-        {/* Demo Disclaimer & Owner Management Switch Banner */}
+        {/* Owner Management Switch Banner */}
         <div className="mt-8 pt-8 border-t border-emerald-800/60 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-amber-200/70">
           <div className="flex items-center gap-2 text-center md:text-left">
-            <span className="bg-amber-500/20 text-amber-300 px-2.5 py-1 rounded-md font-semibold text-[11px] border border-amber-500/30">
-              DEMO STOREFRONT
+            <span className="bg-emerald-700/40 text-amber-300 px-2.5 py-1 rounded-md font-semibold text-[11px] border border-emerald-600/40">
+              🌿 Sri Devi Hotel
             </span>
             <p>
-              Simulated South Indian online ordering system with instant local storage persistence. No real payment gateways or credit cards required.
+              Aralikatte, Near Police Station, Tiptur, Karnataka – 572201
             </p>
           </div>
 

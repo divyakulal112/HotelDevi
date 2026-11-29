@@ -113,7 +113,7 @@ export const CartDrawer = ({ isOpen, onClose, onProceedToCheckout }) => {
               <p className="text-[11px] text-slate-500 pt-1">
                 {customerInfo.orderType === 'pickup'
                   ? '🛍️ Collect warm and fresh directly from the hotel counter. Zero delivery fee!'
-                  : `🛵 Delivered to your doorstep within ${restaurantInfo.deliveryRadius}. Free above ₹${restaurantInfo.freeDeliveryThreshold}.`}
+                  : `🛵 Delivered to your doorstep within ${restaurantInfo.deliveryRadius} (₹10–₹60 based on distance).`}
               </p>
             </div>
 
@@ -210,33 +210,25 @@ export const CartDrawer = ({ isOpen, onClose, onProceedToCheckout }) => {
               {/* Bill Details */}
               <div className="space-y-1.5 text-xs text-slate-600">
                 <div className="flex justify-between">
-                  <span>Item Subtotal</span>
+                  <span>Food Subtotal</span>
                   <span className="font-semibold text-slate-900">₹{cartSubtotal}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="flex items-center gap-1">
-                    Delivery Charges
-                    {deliveryFee === 0 && (
+                    Delivery Charge
+                    {customerInfo.orderType === 'pickup' && (
                       <span className="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-1.5 rounded">
-                        FREE
+                        PICKUP
                       </span>
                     )}
                   </span>
                   <span className="font-semibold text-slate-900">
-                    {deliveryFee === 0 ? '₹0' : `₹${deliveryFee}`}
+                    {customerInfo.orderType === 'pickup' ? '₹0' : `₹${deliveryFee}`}
                   </span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Restaurant GST (5%)</span>
-                  <span className="font-semibold text-slate-900">₹{gstTax}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Packaging & Container</span>
-                  <span className="font-semibold text-slate-900">₹{packagingFee}</span>
                 </div>
 
                 <div className="border-t border-slate-100 pt-2 flex justify-between items-baseline font-bold text-slate-900">
-                  <span className="text-sm">To Pay</span>
+                  <span className="text-sm">Total Amount</span>
                   <span className="font-serif text-xl font-black text-[#14452F]">
                     ₹{cartGrandTotal}
                   </span>

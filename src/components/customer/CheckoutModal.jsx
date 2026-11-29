@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   X,
   MapPin,
@@ -10,11 +10,21 @@ import {
   CheckCircle2,
   Sparkles,
   Smartphone,
-  Banknote
+  Banknote,
+  Navigation,
+  AlertTriangle
 } from 'lucide-react';
 import { useRestaurant } from '../../context/RestaurantContext';
 import { loadRazorpayCheckout } from '../../services/paymentGateway';
 import { isCashPaymentAllowed } from '../../services/paymentPolicy';
+import {
+  DELIVERY_TIERS,
+  MAX_DELIVERY_DISTANCE_KM,
+  calculateDeliveryCharge,
+  calculateHaversineDistanceKm,
+  estimateDistanceForAddress,
+  RESTAURANT_COORDINATES
+} from '../../services/deliveryDistance';
 
 export const CheckoutModal = ({ isOpen, onClose, onOrderPlaced }) => {
   const {
@@ -22,11 +32,11 @@ export const CheckoutModal = ({ isOpen, onClose, onOrderPlaced }) => {
     cart,
     cartSubtotal,
     deliveryFee,
-    gstTax,
-    packagingFee,
     cartGrandTotal,
     customerInfo,
     setCustomerInfo,
+    deliveryDistanceKm,
+    isDeliveryAllowed,
     handleCheckoutOrder,
     handleOrderPayment,
     verifyOrderPayment,
@@ -37,7 +47,65 @@ export const CheckoutModal = ({ isOpen, onClose, onOrderPlaced }) => {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('razorpay');
+  const [gpsDetecting, setGpsDetecting] = useState(false);
+  const [distanceStatusMessage, setDistanceStatusMessage] = useState('');
   const cashAllowed = isCashPaymentAllowed(cartGrandTotal);
+
+  // Auto-estimate distance based on address text if user hasn't pinned with GPS
+  useEffect(() => {
+    if (customerInfo.orderType !== 'delivery') return;
+    if (customerInfo.customerCoordinates) return; // User already used GPS
+
+    const combined = `${customerInfo.deliveryAddress || ''} ${customerInfo.deliveryLandmark || ''}`.trim();
+    if (combined.length >= 3) {
+      const estimated = estimateDistanceForAddress(combined);
+      if (estimated !== customerInfo.deliveryDistanceKm) {
+        setCustomerInfo(prev => ({ ...prev, deliveryDistanceKm: estimated }));
+      }
+    }
+  }, [customerInfo.deliveryAddress, customerInfo.deliveryLandmark, customerInfo.orderType, customerInfo.customerCoordinates]);
+
+  // Handler for GPS detection
+  const handleDetectLocation = () => {
+    if (!navigator.geolocation) {
+      showToast('Geolocation is not supported by your browser.', 'error');
+      return;
+    }
+
+    setGpsDetecting(true);
+    setDistanceStatusMessage('Detecting your GPS location...');
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const { latitude, longitude, accuracy } = position.coords;
+        const dist = calculateHaversineDistanceKm(
+          RESTAURANT_COORDINATES.latitude,
+          RESTAURANT_COORDINATES.longitude,
+          latitude,
+          longitude
+        );
+
+        setCustomerInfo(prev => ({
+          ...prev,
+          deliveryDistanceKm: dist,
+          customerCoordinates: { latitude, longitude, accuracy }
+        }));
+        setGpsDetecting(false);
+        setDistanceStatusMessage(
+          dist <= MAX_DELIVERY_DISTANCE_KM
+            ? `📍 GPS detected: ~${dist} km from hotel (Delivery charge: ₹${calculateDeliveryCharge(dist)})`
+            : `📍 GPS detected: ~${dist} km from hotel (Exceeds maximum ${MAX_DELIVERY_DISTANCE_KM} km limit)`
+        );
+        showToast(`Location detected: ${dist} km away`, 'success');
+      },
+      (error) => {
+        setGpsDetecting(false);
+        setDistanceStatusMessage('');
+        showToast(error.message || 'Unable to retrieve your location.', 'error');
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
+    );
+  };
 
   if (!isOpen) return null;
 
@@ -213,33 +281,91 @@ export const CheckoutModal = ({ isOpen, onClose, onOrderPlaced }) => {
           {/* Conditional Delivery Address or Pickup Time Slot */}
           {customerInfo.orderType === 'delivery' ? (
             <div className="space-y-3 bg-amber-50/60 p-4 rounded-2xl border border-amber-200/80">
-              <div className="space-y-1">
+              <div className="flex items-center justify-between">
                 <label className="text-xs font-bold text-slate-800 flex items-center gap-1">
                   <MapPin className="w-3.5 h-3.5 text-emerald-800" />
                   Full Delivery Address <span className="text-rose-500">*</span>
                 </label>
-                <textarea
-                  required
-                  rows={2}
-                  placeholder="Flat/House number, Apartment/Building, Street, Area..."
-                  value={customerInfo.deliveryAddress}
-                  onChange={(e) => setCustomerInfo(prev => ({ ...prev, deliveryAddress: e.target.value }))}
-                  className="w-full px-3.5 py-2 rounded-xl bg-white border border-amber-200 focus:border-[#14452F] text-xs sm:text-sm outline-none transition"
-                />
+                <button
+                  type="button"
+                  onClick={handleDetectLocation}
+                  disabled={gpsDetecting}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 bg-emerald-100 hover:bg-emerald-200 rounded-lg border border-emerald-300 transition"
+                  title="Detect distance using device GPS"
+                >
+                  <Navigation className={`w-3 h-3 ${gpsDetecting ? 'animate-spin' : ''}`} />
+                  {gpsDetecting ? 'Detecting...' : 'Use My GPS Location'}
+                </button>
               </div>
 
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-700">
-                  Landmark (Optional)
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. Opposite Post Office or Near Temple"
-                  value={customerInfo.deliveryLandmark}
-                  onChange={(e) => setCustomerInfo(prev => ({ ...prev, deliveryLandmark: e.target.value }))}
-                  className="w-full px-3.5 py-2 rounded-xl bg-white border border-amber-200 focus:border-[#14452F] text-xs sm:text-sm outline-none transition"
-                />
+              <textarea
+                required
+                rows={2}
+                placeholder="Flat/House number, Apartment/Building, Street, Area in Tiptur..."
+                value={customerInfo.deliveryAddress}
+                onChange={(e) => setCustomerInfo(prev => ({ ...prev, deliveryAddress: e.target.value }))}
+                className="w-full px-3.5 py-2 rounded-xl bg-white border border-amber-200 focus:border-[#14452F] text-xs sm:text-sm outline-none transition"
+              />
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700">
+                    Landmark (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Near Aralikatte / Police Station"
+                    value={customerInfo.deliveryLandmark}
+                    onChange={(e) => setCustomerInfo(prev => ({ ...prev, deliveryLandmark: e.target.value }))}
+                    className="w-full px-3.5 py-2 rounded-xl bg-white border border-amber-200 focus:border-[#14452F] text-xs sm:text-sm outline-none transition"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700 flex items-center justify-between">
+                    <span>Delivery Distance</span>
+                    <span className="text-[11px] font-semibold text-emerald-800">
+                      Charge: ₹{deliveryFee}
+                    </span>
+                  </label>
+                  <select
+                    value={customerInfo.deliveryDistanceKm || 0.5}
+                    onChange={(e) => {
+                      const val = parseFloat(e.target.value);
+                      setCustomerInfo(prev => ({
+                        ...prev,
+                        deliveryDistanceKm: val,
+                        customerCoordinates: null // manual selection overrides
+                      }));
+                      setDistanceStatusMessage('');
+                    }}
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-amber-200 focus:border-[#14452F] text-xs sm:text-sm font-semibold outline-none transition"
+                  >
+                    {DELIVERY_TIERS.map(tier => (
+                      <option key={tier.maxKm} value={tier.maxKm}>
+                        {tier.label} — ₹{tier.charge}
+                      </option>
+                    ))}
+                    <option value="3.5">Above 3 km (Out of delivery area)</option>
+                  </select>
+                </div>
               </div>
+
+              {distanceStatusMessage && (
+                <p className="text-[11px] text-emerald-900 bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-200">
+                  {distanceStatusMessage}
+                </p>
+              )}
+
+              {!isDeliveryAllowed && (
+                <div className="flex items-start gap-2 p-2.5 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 text-xs">
+                  <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600 mt-0.5" />
+                  <div>
+                    <span className="font-bold">Outside delivery area: </span>
+                    We only deliver within {MAX_DELIVERY_DISTANCE_KM} km of Sri Devi Hotel, Tiptur. Please select Counter Pickup or choose a closer delivery address.
+                  </div>
+                </div>
+              )}
             </div>
           ) : (
             <div className="space-y-2 bg-emerald-50/60 p-4 rounded-2xl border border-emerald-200/80">
@@ -327,24 +453,27 @@ export const CheckoutModal = ({ isOpen, onClose, onOrderPlaced }) => {
             {!authUser && <p className="text-xs font-semibold text-amber-800">Sign in to your customer account to place an order.</p>}
           </div>
 
-          {/* Order Summary & Total */}
+          {/* Order Summary & Total - strictly Subtotal, Delivery Charge, and Total */}
           <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2 text-xs">
             <div className="flex justify-between text-slate-600">
-              <span>Items Total ({cart.reduce((s, i) => s + i.quantity, 0)} items)</span>
+              <span>Food Subtotal ({cart.reduce((s, i) => s + i.quantity, 0)} items)</span>
               <span className="font-semibold text-slate-900">₹{cartSubtotal}</span>
             </div>
-            <div className="flex justify-between text-slate-600">
-              <span>Delivery Fee</span>
-              <span className="font-semibold text-slate-900">
-                {deliveryFee === 0 ? 'FREE' : `₹${deliveryFee}`}
-              </span>
-            </div>
-            <div className="flex justify-between text-slate-600">
-              <span>GST & Packaging</span>
-              <span className="font-semibold text-slate-900">₹{gstTax + packagingFee}</span>
-            </div>
+            {customerInfo.orderType === 'delivery' && (
+              <div className="flex justify-between text-slate-600">
+                <span className="flex items-center gap-1">
+                  Delivery Charge
+                  <span className="text-[10px] text-slate-400">
+                    ({customerInfo.deliveryDistanceKm || 0.5} km)
+                  </span>
+                </span>
+                <span className="font-semibold text-slate-900">
+                  {deliveryFee === 0 ? 'FREE' : `₹${deliveryFee}`}
+                </span>
+              </div>
+            )}
             <div className="border-t border-slate-200 pt-2 flex justify-between items-baseline font-bold text-slate-900">
-              <span className="text-sm">Final Amount</span>
+              <span className="text-sm">Total Amount</span>
               <span className="font-serif text-xl font-black text-[#14452F]">
                 ₹{cartGrandTotal}
               </span>
@@ -362,11 +491,13 @@ export const CheckoutModal = ({ isOpen, onClose, onOrderPlaced }) => {
             </button>
             <button
               type="submit"
-              disabled={isSubmitting}
-              className="px-6 py-3 rounded-2xl bg-[#14452F] hover:bg-emerald-950 text-white font-bold text-sm shadow-md transition flex items-center gap-2 active:scale-98 disabled:opacity-50"
+              disabled={isSubmitting || (customerInfo.orderType === 'delivery' && !isDeliveryAllowed)}
+              className="px-6 py-3 rounded-2xl bg-[#14452F] hover:bg-emerald-950 text-white font-bold text-sm shadow-md transition flex items-center gap-2 active:scale-98 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isSubmitting ? (
                 <span>Confirming Order...</span>
+              ) : !isDeliveryAllowed && customerInfo.orderType === 'delivery' ? (
+                <span>Distance Exceeds 3 km</span>
               ) : (
                 <>
                   <Sparkles className="w-4 h-4 text-amber-300" />

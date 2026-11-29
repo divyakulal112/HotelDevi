@@ -4,6 +4,7 @@ import { Navbar } from './components/common/Navbar';
 import { Hero } from './components/customer/Hero';
 import { MenuSection } from './components/customer/MenuSection';
 import { ReviewsSection } from './components/customer/ReviewsSection';
+import { HotelGallery } from './components/customer/HotelGallery';
 import { Footer } from './components/common/Footer';
 import { CartDrawer } from './components/customer/CartDrawer';
 import { CheckoutModal } from './components/customer/CheckoutModal';
@@ -121,6 +122,9 @@ const HotelAppContent = () => {
 
         {/* Customer Reviews Section */}
         <ReviewsSection />
+
+        {/* Hotel Photo Gallery */}
+        <HotelGallery />
       </main>
 
       {/* Footer */}

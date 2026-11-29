@@ -1,5 +1,11 @@
 import { fail, json, requireUser, corsHeaders } from '../_shared/http.ts';
 import { isCashPaymentAllowed } from '../_shared/paymentPolicy.ts';
+import {
+  calculateHaversineDistanceKm,
+  calculateDeliveryFee,
+  RESTAURANT_COORDINATES,
+  MAX_DELIVERY_DISTANCE_KM,
+} from '../_shared/deliveryDistance.ts';
 
 const money = (value: number) => Math.round(value);
 
@@ -21,6 +27,8 @@ Deno.serve(async (request) => {
       orderType,
       deliveryAddress,
       deliveryLandmark,
+      deliveryDistanceKm,
+      customerCoordinates,
       timeSlot,
       note,
       paymentMethod,
@@ -82,10 +90,44 @@ Deno.serve(async (request) => {
       isVeg: item.is_veg,
     }));
     const subtotal = orderItems.reduce((sum, item) => sum + item.price * (item.quantity ?? 1), 0);
-    const deliveryFee = orderType === 'delivery' && subtotal < 400 ? 35 : 0;
-    const taxes = money(subtotal * 0.05);
-    const packagingFee = 15;
-    const total = subtotal + deliveryFee + taxes + packagingFee;
+
+    // Distance-based delivery charges (Maximum 3 km)
+    let deliveryFee = 0;
+    let validatedDistanceKm = 0;
+
+    if (orderType === 'delivery') {
+      if (
+        customerCoordinates &&
+        typeof customerCoordinates.latitude === 'number' &&
+        typeof customerCoordinates.longitude === 'number'
+      ) {
+        validatedDistanceKm = calculateHaversineDistanceKm(
+          RESTAURANT_COORDINATES.latitude,
+          RESTAURANT_COORDINATES.longitude,
+          customerCoordinates.latitude,
+          customerCoordinates.longitude
+        );
+      } else if (typeof deliveryDistanceKm === 'number' && deliveryDistanceKm > 0) {
+        validatedDistanceKm = Math.round(deliveryDistanceKm * 100) / 100;
+      } else {
+        // Safe default within base tier (0–500 m)
+        validatedDistanceKm = 0.5;
+      }
+
+      const feeCalc = calculateDeliveryFee(validatedDistanceKm);
+      if (!feeCalc.allowed) {
+        throw new Error(
+          feeCalc.message ||
+            `Delivery is only available up to ${MAX_DELIVERY_DISTANCE_KM} km from Sri Devi Hotel (Tiptur). Your address is ${validatedDistanceKm.toFixed(1)} km away.`
+        );
+      }
+      deliveryFee = feeCalc.fee;
+    }
+
+    // Separate Restaurant GST and Packaging charges are removed
+    const taxes = 0;
+    const packagingFee = 0;
+    const total = subtotal + deliveryFee;
 
     if (paymentMethod === 'cash' && !isCashPaymentAllowed(total)) {
       throw new Error('Cash on Delivery is only available for orders up to ₹1,000. Please select Razorpay online payment.');

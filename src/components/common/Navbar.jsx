@@ -1,9 +1,8 @@
+
 import React, { useState } from 'react';
 import {
   ShoppingBag,
   Clock,
-  MapPin,
-  ShieldCheck,
   History,
   PhoneCall,
   Menu as MenuIcon,
@@ -39,49 +38,58 @@ export const Navbar = ({
 
   return (
     <header className="sticky top-0 z-40 bg-[#FAF7F2]/95 backdrop-blur-md border-b border-amber-900/10 shadow-sm transition-all">
+
       {/* Top Heritage Notice Bar */}
-      <div className="bg-[#14452F] text-amber-100 text-xs py-1.5 px-4">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-2 overflow-hidden text-ellipsis whitespace-nowrap">
-            <span className="inline-flex items-center justify-center bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full text-[11px] font-semibold">
-              Authentic Taste Since {restaurantInfo.founded}
-            </span>
-            <span className="hidden sm:inline opacity-90">
-              🌿 100% Traditional South Indian Filter Coffee & Desi Ghee Delicacies
+      <div className="bg-[#14452F] text-amber-100 text-xs py-2 px-4">
+        <div className="max-w-7xl mx-auto grid grid-cols-3 items-center">
+
+          {/* Left: Hotel Tagline */}
+          <div className="flex items-center justify-start">
+            <span className="text-amber-200 text-[10px] sm:text-xs font-medium tracking-wide whitespace-nowrap">
+              🌿 Authentic South Indian Flavours
             </span>
           </div>
 
-          <div className="flex items-center gap-4 shrink-0 text-[11px]">
-            <span className="hidden md:flex items-center gap-1 opacity-90">
-              <Clock className="w-3 h-3 text-amber-400" /> {restaurantInfo.hours}
+          {/* Center: Opening Hours */}
+          <div className="flex items-center justify-center">
+            <span className="flex items-center gap-1 opacity-90 whitespace-nowrap text-[10px] sm:text-xs">
+              <Clock className="w-3 h-3 text-amber-400 shrink-0" />
+              {restaurantInfo.hours}
             </span>
+          </div>
+
+          {/* Right: Reception Number */}
+          <div className="flex items-center justify-end">
             <a
               href={`tel:${restaurantInfo.phone}`}
-              className="flex items-center gap-1 hover:text-white transition"
+              className="flex items-center gap-1 hover:text-white transition whitespace-nowrap text-[10px] sm:text-xs"
             >
-              <PhoneCall className="w-3 h-3 text-amber-400" />
-              <span className="hidden sm:inline">{restaurantInfo.phone}</span>
+              <PhoneCall className="w-3 h-3 text-amber-400 shrink-0" />
+              <span>{restaurantInfo.phone}</span>
             </a>
           </div>
+
         </div>
       </div>
 
       {/* Main Navigation Bar */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-20">
-          
+
           {/* Logo & Brand Identity */}
           <div className="flex items-center gap-3">
             <a href="#home" className="flex items-center gap-3 group">
               <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#14452F] to-[#225e42] flex items-center justify-center text-2xl shadow-md border border-emerald-800/30 group-hover:scale-105 transition-transform">
                 🌿
               </div>
+
               <div className="flex flex-col">
                 <span className="font-serif text-2xl font-bold tracking-tight text-[#14452F] leading-tight">
                   Sri Devi Hotel
                 </span>
-                <span className="text-[11px] font-medium tracking-wider text-amber-800 uppercase flex items-center gap-1">
-                  South Indian Pure Taste <span className="text-amber-500">•</span> Est. 1982
+
+                <span className="text-[11px] font-medium tracking-wider text-amber-800 uppercase">
+                  South Indian Pure Taste
                 </span>
               </div>
             </a>
@@ -89,35 +97,43 @@ export const Navbar = ({
 
           {/* Desktop Navigation Links */}
           <nav className="hidden md:flex items-center gap-7 text-sm font-semibold text-slate-700">
+
             <a
               href="#menu"
               className="hover:text-[#14452F] transition flex items-center gap-1.5 py-1 border-b-2 border-transparent hover:border-[#14452F]"
             >
               Today's Menu
             </a>
+
             <a
               href="#specials"
               className="hover:text-[#14452F] transition flex items-center gap-1.5 py-1 text-amber-800 hover:text-amber-900"
             >
-              <Sparkles className="w-4 h-4 text-amber-600" /> Daily Specials
+              <Sparkles className="w-4 h-4 text-amber-600" />
+              Daily Specials
             </a>
+
             <button
               onClick={onOpenAbout}
               className="hover:text-[#14452F] transition flex items-center gap-1 text-slate-700"
             >
-              <Info className="w-4 h-4 text-slate-400" /> About & Timings
+              <Info className="w-4 h-4 text-slate-400" />
+              About & Timings
             </button>
+
             <a
               href="#reviews"
               className="hover:text-[#14452F] transition"
             >
               Guest Reviews
             </a>
+
           </nav>
 
-          {/* Action Buttons: Tracker, History, Cart & Owner Mode */}
+          {/* Action Buttons */}
           <div className="flex items-center gap-2 sm:gap-3">
-            {/* Live Track Order button if there is an active order */}
+
+            {/* Live Track Order */}
             {activeTrackingOrder && (
               <button
                 onClick={() => onOpenTracker(activeTrackingOrder)}
@@ -129,7 +145,7 @@ export const Navbar = ({
               </button>
             )}
 
-            {/* Past Orders History Button */}
+            {/* Past Orders */}
             <button
               onClick={onOpenHistory}
               className="p-2 sm:px-3 sm:py-2 text-xs font-medium text-slate-700 hover:text-[#14452F] hover:bg-amber-100/60 rounded-xl transition flex items-center gap-1.5"
@@ -147,13 +163,16 @@ export const Navbar = ({
             >
               <div className="relative">
                 <ShoppingBag className="w-4 h-4 text-amber-300" />
+
                 {totalCartCount > 0 && (
                   <span className="absolute -top-2.5 -right-2.5 bg-[#EA580C] text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center border-2 border-[#14452F]">
                     {totalCartCount}
                   </span>
                 )}
               </div>
+
               <span className="hidden sm:inline">Cart</span>
+
               {totalCartCount > 0 && (
                 <span className="bg-emerald-900/60 text-amber-200 text-xs px-1.5 py-0.5 rounded font-semibold ml-0.5">
                   ₹{cartSubtotal}
@@ -161,15 +180,19 @@ export const Navbar = ({
               )}
             </button>
 
-            {/* Owner Dashboard Portal Toggle */}
+            {/* Customer Account */}
             <button
               onClick={onOpenAccount}
               className="p-2 sm:px-3 sm:py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 border border-amber-200/80 bg-white text-slate-700 hover:bg-amber-50"
               title={authUser ? 'Customer account' : 'Sign in or create a customer account'}
             >
               <UserRound className="w-4 h-4 text-emerald-800" />
-              <span className="hidden lg:inline">{authUser ? 'Account' : 'Sign in'}</span>
+              <span className="hidden lg:inline">
+                {authUser ? 'Account' : 'Sign in'}
+              </span>
             </button>
+
+            {/* Owner Portal */}
             <button
               onClick={() => {
                 if (isOwnerAuthenticated) {
@@ -178,26 +201,36 @@ export const Navbar = ({
                   onOpenOwnerLogin();
                 }
               }}
-              className={`p-2 sm:px-3 sm:py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 border transition ${
-                viewMode === 'owner'
+              className={`p-2 sm:px-3 sm:py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 border transition ${viewMode === 'owner'
                   ? 'bg-amber-500 text-slate-950 border-amber-600 shadow-sm'
                   : 'bg-white hover:bg-amber-50 text-slate-700 border-amber-200/80 shadow-xs'
-              }`}
+                }`}
               title="Hotel Owner / Kitchen Staff Portal"
             >
-              <ChefHat className={`w-4 h-4 ${viewMode === 'owner' ? 'text-slate-950' : 'text-amber-700'}`} />
+              <ChefHat
+                className={`w-4 h-4 ${viewMode === 'owner' ? 'text-slate-950' : 'text-amber-700'
+                  }`}
+              />
+
               <span className="hidden md:inline">
                 {viewMode === 'owner' ? 'Owner Active' : 'Owner Portal'}
               </span>
             </button>
 
-            {/* Mobile Hamburger Menu Toggle */}
+            {/* Mobile Hamburger Menu */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="md:hidden p-2 text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-xl"
+              aria-label="Toggle navigation menu"
+              aria-expanded={mobileMenuOpen}
             >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <MenuIcon className="w-5 h-5" />}
+              {mobileMenuOpen ? (
+                <X className="w-5 h-5" />
+              ) : (
+                <MenuIcon className="w-5 h-5" />
+              )}
             </button>
+
           </div>
         </div>
       </div>
@@ -205,6 +238,7 @@ export const Navbar = ({
       {/* Mobile Drawer Menu */}
       {mobileMenuOpen && (
         <div className="md:hidden bg-white/95 border-b border-amber-900/10 px-4 pt-3 pb-5 space-y-3 shadow-lg">
+
           <a
             href="#menu"
             onClick={() => setMobileMenuOpen(false)}
@@ -212,13 +246,16 @@ export const Navbar = ({
           >
             📋 Today's Menu
           </a>
+
           <a
             href="#specials"
             onClick={() => setMobileMenuOpen(false)}
             className="block px-3 py-2 rounded-lg text-base font-medium text-amber-800 hover:bg-amber-50 flex items-center gap-2"
           >
-            <Sparkles className="w-4 h-4 text-amber-600" /> Daily Specials
+            <Sparkles className="w-4 h-4 text-amber-600" />
+            Daily Specials
           </a>
+
           <button
             onClick={() => {
               setMobileMenuOpen(false);
@@ -226,8 +263,10 @@ export const Navbar = ({
             }}
             className="w-full text-left px-3 py-2 rounded-lg text-base font-medium text-slate-800 hover:bg-amber-50 flex items-center gap-2"
           >
-            <Info className="w-4 h-4 text-slate-500" /> About & Timings
+            <Info className="w-4 h-4 text-slate-500" />
+            About & Timings
           </button>
+
           <a
             href="#reviews"
             onClick={() => setMobileMenuOpen(false)}
@@ -235,6 +274,7 @@ export const Navbar = ({
           >
             ⭐ Guest Reviews
           </a>
+
           <button
             onClick={() => {
               setMobileMenuOpen(false);
@@ -242,8 +282,10 @@ export const Navbar = ({
             }}
             className="w-full text-left px-3 py-2 rounded-lg text-base font-medium text-slate-800 hover:bg-amber-50 flex items-center gap-2"
           >
-            <History className="w-4 h-4 text-slate-500" /> Past Orders & Reorder
+            <History className="w-4 h-4 text-slate-500" />
+            Past Orders & Reorder
           </button>
+
           {activeTrackingOrder && (
             <button
               onClick={() => {
@@ -253,13 +295,16 @@ export const Navbar = ({
               className="w-full text-left px-3 py-2 rounded-lg text-base font-medium bg-amber-100 text-amber-950 flex items-center justify-between"
             >
               <span>Track Live Order #{activeTrackingOrder.id}</span>
+
               <span className="text-xs bg-emerald-600 text-white px-2 py-0.5 rounded-full">
                 Active
               </span>
             </button>
           )}
+
         </div>
       )}
+
     </header>
   );
 };
