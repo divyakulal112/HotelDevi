@@ -82,7 +82,7 @@ Deno.serve(async (request) => {
       payment.order_id !== order.gateway_order_id ||
       payment.amount !== Math.round(order.total * 100) ||
       payment.currency !== 'INR' ||
-      (payment.status !== 'captured' && payment.status !== 'authorized')
+      payment.status !== 'captured'
     ) {
       throw new Error('Razorpay payment is not confirmed as captured or authorized for this order.');
     }
