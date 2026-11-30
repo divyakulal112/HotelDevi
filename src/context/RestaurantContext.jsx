@@ -165,8 +165,17 @@ export const RestaurantProvider = ({ children }) => {
           console.warn('Could not auto-insert missing profile record:', profileSyncErr);
         }
       }
+      let isOwner = (activeProfile?.role || '').trim().toLowerCase() === 'owner';
+      if (!isOwner) {
+        try {
+          const { data: rpcCheck } = await supabase.rpc('is_owner');
+          if (rpcCheck === true) isOwner = true;
+        } catch {
+          // ignore
+        }
+      }
       setProfile(activeProfile ?? null);
-      setIsOwnerAuthenticated(activeProfile?.role === 'owner');
+      setIsOwnerAuthenticated(isOwner);
       setOrders((orderRows ?? []).map(toClientOrder));
       setReviews((reviewRows ?? []).map(toClientReview));
       if (cartRows?.length) {
@@ -178,7 +187,7 @@ export const RestaurantProvider = ({ children }) => {
         setCart(restoredCart);
         saveStoredCart(restoredCart, user.id);
       }
-      if (activeProfile?.role === 'owner') setViewMode('owner');
+      if (isOwner) setViewMode('owner');
     };
 
     supabase.auth.getSession().then(async ({ data }) => {
@@ -586,32 +595,67 @@ export const RestaurantProvider = ({ children }) => {
 
   const ownerLogin = async (email, password) => {
     try {
-      await signIn(email, password);
-      const { data: { user } } = await supabase.auth.getUser();
-      const { data: nextProfile, error } = await supabase.from('profiles')
-        .select('role').eq('id', user?.id).maybeSingle();
-      if (error || nextProfile?.role !== 'owner') {
+      const authData = await signIn(email, password);
+      const user = authData?.user;
+      if (!user) throw new Error('Authentication succeeded but user identity was missing.');
+
+      // 1. Fetch user's profile from public.profiles
+      const { data: profileData, error: profileError } = await supabase
+        .from('profiles')
+        .select('id,display_name,role')
+        .eq('id', user.id)
+        .maybeSingle();
+
+      if (profileError) {
+        console.warn('Error reading profiles table:', profileError);
+      }
+
+      // 2. Authoritative check via is_owner() RPC function
+      let isOwnerRpc = false;
+      try {
+        const { data: rpcResult } = await supabase.rpc('is_owner');
+        isOwnerRpc = rpcResult === true;
+      } catch (rpcErr) {
+        console.warn('Error calling is_owner RPC:', rpcErr);
+      }
+
+      const roleStr = (profileData?.role || user.user_metadata?.role || user.app_metadata?.role || '').trim().toLowerCase();
+      const isOwner = isOwnerRpc || roleStr === 'owner';
+
+      if (!isOwner) {
         await supabase.auth.signOut();
         showToast('This account does not have owner access.', 'error');
-        return false;
+        return { success: false, error: 'This account does not have owner access.' };
       }
+
+      const resolvedProfile = profileData || {
+        id: user.id,
+        display_name: user.user_metadata?.display_name || user.email?.split('@')[0] || 'Owner',
+        role: 'owner',
+      };
+
+      setAuthUser(user);
+      setProfile(resolvedProfile);
+      setIsOwnerAuthenticated(true);
       setViewMode('owner');
       showToast('Welcome to Sri Devi Hotel Manager Dashboard', 'success');
-      return true;
+      return { success: true };
     } catch (error) {
-      showToast(error.message || 'Sign in failed.', 'error');
-      return false;
+      const errText = error?.message || 'Sign in failed.';
+      showToast(errText, 'error');
+      return { success: false, error: errText };
     }
   };
 
   const ownerLogout = () => {
+    setIsOwnerAuthenticated(false);
     setViewMode('customer');
     signOut();
   };
 
   // Owner Menu Management
   const handleSaveMenuItem = async (item) => {
-    if (!supabase || profile?.role !== 'owner') {
+    if (!supabase || (profile?.role || '').trim().toLowerCase() !== 'owner') {
       showToast('Owner access is required to manage menu items.', 'error');
       return;
     }
@@ -636,7 +680,7 @@ export const RestaurantProvider = ({ children }) => {
   };
 
   const handleDeleteMenuItem = async (itemId, name) => {
-    if (!supabase || profile?.role !== 'owner') {
+    if (!supabase || (profile?.role || '').trim().toLowerCase() !== 'owner') {
       showToast('Owner access is required to manage menu items.', 'error');
       return;
     }
@@ -651,7 +695,7 @@ export const RestaurantProvider = ({ children }) => {
   };
 
   const handleToggleAvailability = async (itemId) => {
-    if (!supabase || profile?.role !== 'owner') {
+    if (!supabase || (profile?.role || '').trim().toLowerCase() !== 'owner') {
       showToast('Owner access is required to manage menu availability.', 'error');
       return;
     }
@@ -670,7 +714,7 @@ export const RestaurantProvider = ({ children }) => {
   };
 
   const handleResetMenu = async () => {
-    if (!supabase || profile?.role !== 'owner') {
+    if (!supabase || (profile?.role || '').trim().toLowerCase() !== 'owner') {
       showToast('Owner access is required to reset the menu.', 'error');
       return;
     }

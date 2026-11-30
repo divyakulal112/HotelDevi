@@ -15,14 +15,14 @@ export const OwnerLoginModal = ({ isOpen, onClose }) => {
     event.preventDefault();
     setBusy(true);
     setErrorMessage('');
-    const success = await ownerLogin(email, password);
+    const result = await ownerLogin(email, password);
     setBusy(false);
-    if (success) {
+    if (result === true || result?.success) {
       setEmail('');
       setPassword('');
       onClose();
     } else {
-      setErrorMessage('Sign in failed or this account is not an owner.');
+      setErrorMessage(result?.error || 'Sign in failed or this account is not an owner.');
     }
   };
 
