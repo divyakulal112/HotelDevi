@@ -10,7 +10,7 @@ import {
 } from '../services/storage';
 import { RESTAURANT_INFO, INITIAL_MENU } from '../data/initialData';
 import { invokeFunction, supabase } from '../services/supabaseClient';
-import { parseRecoveryUrl, cleanRecoveryUrl } from '../utils/authRecovery';
+import { parseRecoveryUrl, cleanRecoveryUrl, getAuthRedirectUrl } from '../utils/authRecovery';
 import {
   calculateDeliveryCharge,
   estimateDistanceForAddress,
@@ -523,7 +523,7 @@ export const RestaurantProvider = ({ children }) => {
       password,
       options: {
         data: { display_name: name.trim() },
-        emailRedirectTo: typeof window !== 'undefined' ? window.location.origin : undefined,
+        emailRedirectTo: getAuthRedirectUrl(''),
       },
     });
     if (error) throw error;
@@ -545,7 +545,7 @@ export const RestaurantProvider = ({ children }) => {
       type: 'signup',
       email: email.trim(),
       options: {
-        emailRedirectTo: typeof window !== 'undefined' ? window.location.origin : undefined,
+        emailRedirectTo: getAuthRedirectUrl(''),
       },
     });
     if (error) throw error;
@@ -557,9 +557,9 @@ export const RestaurantProvider = ({ children }) => {
     if (!supabase) {
       throw new Error('Supabase is not configured. Please set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in your .env file.');
     }
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5173';
-    // Clean redirect URL without fragment component
-    const redirectTo = `${origin}/reset-password`;
+    // Dynamic redirect URL: resolves to https://hotel-devi-xmxz.vercel.app/reset-password on production,
+    // and preserves localhost during local development.
+    const redirectTo = getAuthRedirectUrl('/reset-password');
 
     const { data, error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
       redirectTo,

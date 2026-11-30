@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseRecoveryUrl } from '../src/utils/authRecovery.js';
+import { parseRecoveryUrl, getAuthRedirectUrl, PRODUCTION_SITE_URL } from '../src/utils/authRecovery.js';
 
 test('detects clean recovery URL with tokens', () => {
   const result = parseRecoveryUrl('http://localhost:5173/reset-password#access_token=xyz123&type=recovery');
@@ -58,4 +58,35 @@ test('returns false for normal homepage visits', () => {
   assert.equal(result.isRecovery, false);
   assert.equal(result.hasTokens, false);
   assert.equal(result.urlError, null);
+});
+
+test('getAuthRedirectUrl defaults to production site URL in non-browser context', () => {
+  const url = getAuthRedirectUrl('/reset-password');
+  assert.equal(url, 'https://hotel-devi-xmxz.vercel.app/reset-password');
+});
+
+test('getAuthRedirectUrl respects production URL constant', () => {
+  assert.equal(PRODUCTION_SITE_URL, 'https://hotel-devi-xmxz.vercel.app');
+});
+
+test('getAuthRedirectUrl handles window.location.origin on production domain', () => {
+  global.window = {
+    location: {
+      origin: 'https://hotel-devi-xmxz.vercel.app'
+    }
+  };
+  const url = getAuthRedirectUrl('/reset-password');
+  assert.equal(url, 'https://hotel-devi-xmxz.vercel.app/reset-password');
+  delete global.window;
+});
+
+test('getAuthRedirectUrl preserves localhost origin during local development', () => {
+  global.window = {
+    location: {
+      origin: 'http://localhost:5173'
+    }
+  };
+  const url = getAuthRedirectUrl('/reset-password');
+  assert.equal(url, 'http://localhost:5173/reset-password');
+  delete global.window;
 });

@@ -118,6 +118,15 @@ export const CustomerAccountModal = ({ isOpen, onClose, initialMode = 'signin', 
       } else if (errText.includes('Invalid login credentials')) {
         setMessageType('error');
         setMessage('Invalid email or password. Please verify your credentials or use "Forgot Password?" below.');
+      } else if (
+        errText.toLowerCase().includes('error sending') ||
+        errText.toLowerCase().includes('email provider') ||
+        errText.toLowerCase().includes('smtp')
+      ) {
+        setMessageType('error');
+        setMessage(
+          'Could not send email. Supabase encountered an error dispatching the email. Please ensure your email is registered, or verify Supabase SMTP settings in your project dashboard.'
+        );
       } else {
         setMessageType('error');
         setMessage(errText);
