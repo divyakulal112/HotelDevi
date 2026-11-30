@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import {
   getStoredMenu,
   saveMenuItem,
@@ -71,6 +71,9 @@ export const RestaurantProvider = ({ children }) => {
   const [isOwnerAuthenticated, setIsOwnerAuthenticated] = useState(false);
   const [viewMode, setViewMode] = useState('customer'); // 'customer' | 'owner'
   const [toast, setToast] = useState(null);
+  // Ref flag: set true while ownerLogin() is running to prevent applySession
+  // from overwriting the owner state or showing customer-specific toasts.
+  const ownerLoginInProgress = useRef(false);
   const [isPasswordRecoveryMode, setIsPasswordRecoveryMode] = useState(() => {
     return parseRecoveryUrl().isRecovery;
   });
@@ -129,6 +132,10 @@ export const RestaurantProvider = ({ children }) => {
     let active = true;
     const applySession = async (session) => {
       if (!active) return;
+      // If ownerLogin() is actively running, it manages auth state directly.
+      // Skip applySession to prevent it from momentarily reverting to customer state
+      // and triggering an erroneous customer-related notification.
+      if (ownerLoginInProgress.current) return;
       const user = session?.user ?? null;
       setAuthUser(user);
       setCartScope(user?.id ?? 'guest');
@@ -594,6 +601,11 @@ export const RestaurantProvider = ({ children }) => {
   };
 
   const ownerLogin = async (email, password) => {
+    // Set the flag BEFORE signIn so that the SIGNED_IN onAuthStateChange event
+    // (which triggers applySession) is suppressed during owner verification.
+    // This prevents a transient customer-state flash and any customer-specific
+    // notifications from appearing while owner authentication is in progress.
+    ownerLoginInProgress.current = true;
     try {
       const authData = await signIn(email, password);
       const user = authData?.user;
@@ -624,6 +636,7 @@ export const RestaurantProvider = ({ children }) => {
 
       if (!isOwner) {
         await supabase.auth.signOut();
+        ownerLoginInProgress.current = false;
         showToast('This account does not have owner access.', 'error');
         return { success: false, error: 'This account does not have owner access.' };
       }
@@ -638,9 +651,17 @@ export const RestaurantProvider = ({ children }) => {
       setProfile(resolvedProfile);
       setIsOwnerAuthenticated(true);
       setViewMode('owner');
+      // Load orders and reviews for the owner session (applySession was skipped above).
+      supabase.from('orders').select('*').order('created_at', { ascending: false })
+        .then(({ data: orderRows }) => { if (orderRows) setOrders(orderRows.map(toClientOrder)); });
+      supabase.from('reviews').select('*').order('created_at', { ascending: false })
+        .then(({ data: reviewRows }) => { if (reviewRows) setReviews(reviewRows.map(toClientReview)); });
+      // Clear the flag before showing the success toast so the toast system is active
+      ownerLoginInProgress.current = false;
       showToast('Welcome to Sri Devi Hotel Manager Dashboard', 'success');
       return { success: true };
     } catch (error) {
+      ownerLoginInProgress.current = false;
       const errText = error?.message || 'Sign in failed.';
       showToast(errText, 'error');
       return { success: false, error: errText };
