@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import { RestaurantProvider, useRestaurant } from './context/RestaurantContext';
 import { Navbar } from './components/common/Navbar';
 import { Hero } from './components/customer/Hero';
@@ -226,6 +227,7 @@ export default function App() {
   return (
     <RestaurantProvider>
       <HotelAppContent />
+      <Analytics />
     </RestaurantProvider>
   );
 }
