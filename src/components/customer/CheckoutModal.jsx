@@ -209,7 +209,7 @@ export const CheckoutModal = ({ isOpen, onClose, onOrderPlaced }) => {
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmitOrder} className="p-5 sm:p-6 space-y-5 max-h-[80vh] overflow-y-auto">
+        <form onSubmit={handleSubmitOrder} className="p-4 sm:p-5 lg:p-6 space-y-5 max-h-[80vh] overflow-y-auto">
           
           {/* Order Type Toggle */}
           <div className="space-y-1.5">
@@ -280,8 +280,8 @@ export const CheckoutModal = ({ isOpen, onClose, onOrderPlaced }) => {
 
           {/* Conditional Delivery Address or Pickup Time Slot */}
           {customerInfo.orderType === 'delivery' ? (
-            <div className="space-y-3 bg-amber-50/60 p-4 rounded-2xl border border-amber-200/80">
-              <div className="flex items-center justify-between">
+            <div className="space-y-3 bg-amber-50/60 p-3 sm:p-4 rounded-2xl border border-amber-200/80">
+              <div className="flex flex-col xs:flex-row items-start xs:items-center justify-between gap-2">
                 <label className="text-xs font-bold text-slate-800 flex items-center gap-1">
                   <MapPin className="w-3.5 h-3.5 text-emerald-800" />
                   Full Delivery Address <span className="text-rose-500">*</span>
@@ -290,11 +290,11 @@ export const CheckoutModal = ({ isOpen, onClose, onOrderPlaced }) => {
                   type="button"
                   onClick={handleDetectLocation}
                   disabled={gpsDetecting}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 bg-emerald-100 hover:bg-emerald-200 rounded-lg border border-emerald-300 transition"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 bg-emerald-100 hover:bg-emerald-200 rounded-lg border border-emerald-300 transition shrink-0"
                   title="Detect distance using device GPS"
                 >
                   <Navigation className={`w-3 h-3 ${gpsDetecting ? 'animate-spin' : ''}`} />
-                  {gpsDetecting ? 'Detecting...' : 'Use My GPS Location'}
+                  {gpsDetecting ? 'Detecting...' : 'Use GPS Location'}
                 </button>
               </div>
 
@@ -481,18 +481,18 @@ export const CheckoutModal = ({ isOpen, onClose, onOrderPlaced }) => {
           </div>
 
           {/* Action Buttons */}
-          <div className="pt-2 flex items-center justify-end gap-3">
+          <div className="pt-2 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-3">
             <button
               type="button"
               onClick={onClose}
-              className="px-5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition"
+              className="px-5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition text-center"
             >
               Back to Menu
             </button>
             <button
               type="submit"
               disabled={isSubmitting || (customerInfo.orderType === 'delivery' && !isDeliveryAllowed)}
-              className="px-6 py-3 rounded-2xl bg-[#14452F] hover:bg-emerald-950 text-white font-bold text-sm shadow-md transition flex items-center gap-2 active:scale-98 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-6 py-3 rounded-2xl bg-[#14452F] hover:bg-emerald-950 text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2 active:scale-98 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isSubmitting ? (
                 <span>Confirming Order...</span>
@@ -500,8 +500,8 @@ export const CheckoutModal = ({ isOpen, onClose, onOrderPlaced }) => {
                 <span>Distance Exceeds 3 km</span>
               ) : (
                 <>
-                  <Sparkles className="w-4 h-4 text-amber-300" />
-                  <span>{paymentMethod === 'cash' ? 'Place Cash Order' : 'Pay Securely'} • ₹{cartGrandTotal}</span>
+                  <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
+                  <span className="truncate">{paymentMethod === 'cash' ? 'Place Cash Order' : 'Pay Securely'} • ₹{cartGrandTotal}</span>
                 </>
               )}
             </button>

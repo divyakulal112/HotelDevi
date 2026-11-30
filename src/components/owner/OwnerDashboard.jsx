@@ -73,7 +73,7 @@ export const OwnerDashboard = ({ onOpenTracker }) => {
       {/* Top Owner Header Bar */}
       <header className="sticky top-0 z-40 bg-[#14452F] text-white shadow-md border-b border-emerald-900">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-20">
+          <div className="flex items-center justify-between h-16 sm:h-20">
             
             <div className="flex items-center gap-3">
               <button
@@ -85,15 +85,15 @@ export const OwnerDashboard = ({ onOpenTracker }) => {
                 <span className="hidden sm:inline">Storefront View</span>
               </button>
 
-              <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-2xl bg-amber-500 text-slate-950 flex items-center justify-center font-bold text-xl shadow-xs">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-10 h-10 rounded-2xl bg-amber-500 text-slate-950 flex items-center justify-center font-bold text-xl shadow-xs shrink-0">
                   👑
                 </div>
-                <div>
-                  <h1 className="font-serif text-lg font-bold leading-tight">
+                <div className="min-w-0">
+                  <h1 className="font-serif text-sm sm:text-lg font-bold leading-tight truncate">
                     Sri Devi Hotel Owner Portal
                   </h1>
-                  <span className="text-[11px] text-amber-200/90 font-medium">
+                  <span className="text-[10px] sm:text-[11px] text-amber-200/90 font-medium hidden xs:block">
                     Kitchen Management & Menu Publishing
                   </span>
                 </div>
@@ -117,7 +117,7 @@ export const OwnerDashboard = ({ onOpenTracker }) => {
       </header>
 
       {/* Main Container */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8">
+      <main className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 pt-6 sm:pt-8 space-y-6 sm:space-y-8">
         
         {/* Metric Cards Banner */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -177,19 +177,20 @@ export const OwnerDashboard = ({ onOpenTracker }) => {
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex items-center gap-2 border-b border-amber-900/10 pb-2">
+        <div className="flex items-center gap-2 border-b border-amber-900/10 pb-2 overflow-x-auto scrollbar-none">
           <button
             onClick={() => setActiveTab('orders')}
-            className={`px-5 py-3 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-2 transition ${
+            className={`px-4 py-3 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-2 transition shrink-0 ${
               activeTab === 'orders'
                 ? 'bg-[#14452F] text-amber-200 shadow-md'
                 : 'bg-white hover:bg-amber-100/60 text-slate-700 border border-amber-200/60'
             }`}
           >
             <ShoppingBag className="w-4 h-4" />
-            <span>Manage Customer Orders</span>
+            <span className="sm:hidden">Orders</span>
+            <span className="hidden sm:inline">Manage Customer Orders</span>
             {activeOrdersCount > 0 && (
-              <span className="w-5 h-5 rounded-full bg-[#EA580C] text-white text-[11px] flex items-center justify-center font-black">
+              <span className="w-5 h-5 rounded-full bg-[#EA580C] text-white text-[11px] flex items-center justify-center font-black shrink-0">
                 {activeOrdersCount}
               </span>
             )}
@@ -197,26 +198,28 @@ export const OwnerDashboard = ({ onOpenTracker }) => {
 
           <button
             onClick={() => setActiveTab('menu')}
-            className={`px-5 py-3 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-2 transition ${
+            className={`px-4 py-3 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-2 transition shrink-0 ${
               activeTab === 'menu'
                 ? 'bg-[#14452F] text-amber-200 shadow-md'
                 : 'bg-white hover:bg-amber-100/60 text-slate-700 border border-amber-200/60'
             }`}
           >
             <UtensilsCrossed className="w-4 h-4" />
-            <span>Menu & Pricing Editor ({menu.length})</span>
+            <span className="sm:hidden">Menu ({menu.length})</span>
+            <span className="hidden sm:inline">Menu & Pricing Editor ({menu.length})</span>
           </button>
 
           <button
             onClick={() => setActiveTab('reviews')}
-            className={`px-5 py-3 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-2 transition ${
+            className={`px-4 py-3 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-2 transition shrink-0 ${
               activeTab === 'reviews'
                 ? 'bg-[#14452F] text-amber-200 shadow-md'
                 : 'bg-white hover:bg-amber-100/60 text-slate-700 border border-amber-200/60'
             }`}
           >
             <MessageSquare className="w-4 h-4" />
-            <span>Guest Ratings ({reviews.length})</span>
+            <span className="sm:hidden">Reviews ({reviews.length})</span>
+            <span className="hidden sm:inline">Guest Ratings ({reviews.length})</span>
           </button>
         </div>
 

@@ -37,7 +37,7 @@ export const CartDrawer = ({ isOpen, onClose, onProceedToCheckout }) => {
 
   return (
     <div className="fixed inset-0 z-50 overflow-hidden bg-slate-900/50 backdrop-blur-xs transition-opacity animate-fade-in">
-      <div className="absolute inset-y-0 right-0 max-w-full flex pl-10">
+      <div className="absolute inset-y-0 right-0 max-w-full flex pl-4 sm:pl-10">
         <div className="w-screen max-w-md bg-[#FAF7F2] shadow-2xl flex flex-col justify-between border-l border-amber-900/10">
           
           {/* Drawer Header */}
@@ -243,7 +243,7 @@ export const CartDrawer = ({ isOpen, onClose, onProceedToCheckout }) => {
                 }}
                 className="w-full py-3.5 px-4 rounded-2xl bg-[#14452F] hover:bg-emerald-950 text-white font-bold text-sm shadow-md transition flex items-center justify-between group active:scale-98"
               >
-                <span>Proceed to Checkout</span>
+                <span className="text-sm">Proceed to Checkout</span>
                 <div className="flex items-center gap-1.5 text-amber-200">
                   <span className="font-serif">₹{cartGrandTotal}</span>
                   <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />

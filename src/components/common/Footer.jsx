@@ -10,7 +10,7 @@ export const Footer = ({ onOpenOwnerLogin }) => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Top Feature Badges Bar */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pb-12 border-b border-emerald-800/60 text-sm">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 pb-10 sm:pb-12 border-b border-emerald-800/60 text-sm">
           <div className="flex items-center gap-3.5 bg-emerald-950/40 p-4 rounded-2xl border border-emerald-800/40">
             <span className="text-3xl">🌿</span>
             <div>
